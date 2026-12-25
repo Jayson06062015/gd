@@ -10,7 +10,7 @@
 const DEMONS = [
   {
     rank: 1, name: "Magma Bound", creator: "ScorchVx", verifier: "ScorchVx",
-    difficulty: "Insane Demon", diffKey: "insane", official: false, stars: 10,
+    difficulty: "Insane Demon", diffKey: "insane", official: false, stars: 10, attempts: 1964,
     gddlRank: 2841, tier: 15.78, id: 56568010, gddlId: 56568010, showcase: "B3C6XVjpSJ4",
     length: "Long", seconds: 97, objects: 143879,
     song: "cYsmix - Classic Pursuit", songAuthor: "cysmix",
@@ -19,7 +19,7 @@ const DEMONS = [
   },
   {
     rank: 2, name: "CraZy II", creator: "DavJT & N R G", verifier: "DavJT",
-    difficulty: "Insane Demon", diffKey: "insane", official: false, stars: 10,
+    difficulty: "Insane Demon", diffKey: "insane", official: false, stars: 10, attempts: 2409,
     gddlRank: 2942, tier: 15.3, id: 47620786, gddlId: 47620786, showcase: "I12UqR76CPk",
     length: "Long", seconds: 86.3, objects: 85128,
     song: "Circus Contraption - Come To The Circus (DirtyPaws Remix)", songAuthor: "dirtypawsofficial",
@@ -28,7 +28,7 @@ const DEMONS = [
   },
   {
     rank: 3, name: "TENDO", creator: "gradientxd, Hadeon7 & Yoonsr", verifier: "Viprin",
-    difficulty: "Insane Demon", diffKey: "insane", official: false, stars: 10,
+    difficulty: "Insane Demon", diffKey: "insane", official: false, stars: 10, attempts: 2973,
     gddlRank: 2982, tier: 15.18, id: 67018065, gddlId: 67018065, showcase: "H0dmFLZkxO0",
     length: "Long", seconds: 65.1, objects: 60755,
     song: "Tendo", songAuthor: "infektdubstep",
@@ -37,7 +37,7 @@ const DEMONS = [
   },
   {
     rank: 4, name: "CraZy", creator: "DavJT", verifier: "DavJT",
-    difficulty: "Hard Demon", diffKey: "hard", official: false, stars: 10,
+    difficulty: "Hard Demon", diffKey: "hard", official: false, stars: 10, attempts: 1121,
     gddlRank: 3607, tier: 12.86, id: 40945673, gddlId: 40945673, showcase: "g_MP6BENHEs",
     length: "Long", seconds: 79.4, objects: 60223,
     song: "Circus Contraption - Charmed Im Sure (DirtyPaws Remix) (NEW MIX) (Instrumental)", songAuthor: "dirtypawsofficial",
@@ -46,7 +46,7 @@ const DEMONS = [
   },
   {
     rank: 5, name: "Jawbreaker", creator: "ZenthicAlpha", verifier: "ZenthicAlpha",
-    difficulty: "Hard Demon", diffKey: "hard", official: false, stars: 10,
+    difficulty: "Hard Demon", diffKey: "hard", official: false, stars: 10, attempts: null,
     gddlRank: 4189, tier: 11.14, id: 6939821, gddlId: 6939821, showcase: "nze1RVN_H5c",
     length: "Long", seconds: 61.5, objects: 10809,
     song: "NK - Jawbreaker", songAuthor: "Rukkus",
@@ -280,6 +280,14 @@ const esc = (value) => String(value).replace(/[&<>"']/g, (ch) => ESCAPES[ch]);
 const fmtInt = (value) => Number(value).toLocaleString("en-US");
 const fmtTier = (value) => Number(value).toFixed(2);
 
+const DIFFICULTY_RANK = { easy: 0, medium: 1, hard: 2, insane: 3 };
+const allowsAttempts = (d) => (DIFFICULTY_RANK[d.diffKey] ?? -1) >= DIFFICULTY_RANK.hard;
+
+function fmtAttempts(d) {
+  if (!allowsAttempts(d)) return null;
+  return Number.isFinite(d.attempts) ? fmtInt(d.attempts) : "n/a";
+}
+
 function fmtDuration(seconds, mode = "round") {
   const total = mode === "floor" ? Math.floor(seconds) : Math.round(seconds);
   const minutes = Math.floor(total / 60);
@@ -334,6 +342,7 @@ let toastTimer = null;
 
 function rowTemplate(d) {
   const official = d.official ? '<span class="official-tag">Official</span>' : "";
+  const attempts = fmtAttempts(d);
   return `
     <article class="demon-row" data-rank="${d.rank}" data-diff="${d.diffKey}">
       <button class="row-hit" type="button" data-open="${d.rank}" aria-label="View details for ${esc(d.name)}"></button>
@@ -351,6 +360,7 @@ function rowTemplate(d) {
             <span class="level-name"><span class="level-name-text">${esc(d.name)}</span>${official}</span>
             <span class="level-meta">ID ${fmtInt(d.id)} &middot; ${d.length} &middot; ${fmtDuration(d.seconds, "floor")}</span>
             <span class="level-mobile-meta">by ${esc(d.creator)} &middot; verified by ${esc(d.verifier)} &middot; ${d.stars} &#9733;</span>
+            ${attempts === null ? "" : `<span class="level-mobile-attempts">Jayson's attempts: ${esc(attempts)}</span>`}
           </span>
         </div>
         <div class="creator-cell">${esc(d.creator)}</div>
@@ -362,6 +372,7 @@ function rowTemplate(d) {
           <span class="gddl-rank">#${fmtInt(d.gddlRank)}</span>
           <span class="gddl-tier">Tier ${fmtTier(d.tier)}</span>
         </div>
+        <div class="attempts-cell">${attempts === null ? "" : `<span class="attempts-value${attempts === "n/a" ? " attempts-value--na" : ""}" aria-label="Jayson's attempts: ${esc(attempts)}">${esc(attempts)}</span>`}</div>
         <div class="stars-cell">
           <svg class="icon icon--xs" aria-hidden="true"><use href="#i-star"></use></svg>
           <span>${d.stars}</span>
@@ -566,10 +577,12 @@ function renderLadder() {
 /* ---------- Detail dialog ---------- */
 
 function dialogTemplate(d) {
+  const attempts = fmtAttempts(d);
   const badges = [
     `<span class="pill pill--${d.diffKey}"><span class="pill-dot"></span>${esc(d.difficulty)}</span>`,
     d.official ? '<span class="pill pill--official">Official</span>' : "",
     d.rarity ? `<span class="pill pill--rarity">${esc(d.rarity)}</span>` : "",
+    attempts !== null ? `<span class="pill pill--attempts">Jayson's attempts: ${esc(attempts)}</span>` : "",
     `<span class="pill">${d.stars} <svg class="icon icon--xs" aria-hidden="true"><use href="#i-star"></use></svg></span>`
   ].filter(Boolean).join("");
 
